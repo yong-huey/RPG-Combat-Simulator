@@ -8,6 +8,17 @@ public abstract class AbstractSkill implements Skill{
     private final int manaCost;
     private final TargetType targetType;
 
+    private boolean isValidTarget(Character caster, Character target){
+        switch(getTargetType()){
+            case SELF: return caster == target;
+            case ENEMY: return caster != target;
+            case ALLY: return false;
+            case SELF_OR_ALLY: return caster == target;
+            case ANY: return true;
+            default: return false;
+        }
+    }
+
     protected AbstractSkill(String name, int manaCost, TargetType targetType){
         if (name == null || name.isBlank()){
             throw new IllegalArgumentException("Skill name cannot be null or blank.");
@@ -45,6 +56,9 @@ public abstract class AbstractSkill implements Skill{
         }
         if(target == null){
             return new SkillResult(false, "Target cannot be null.");
+        }
+        if(!isValidTarget(caster, target)){
+            return new SkillResult(false, "Invalid target for " + getName() + ".");
         }
         if(!caster.isAlive()){
             return new SkillResult(false, caster.getName() + " is defeated and cannot use skills.");
