@@ -435,4 +435,50 @@ class DamageSkillTest {
 
         assertThrows(IllegalArgumentException.class, () -> new DamageSkill(skillName, manaCost, baseDamage, invalidTargetType));
     }
+
+    @Test // Check to allow self-targeted damage
+    void shouldAllowSelfDamageSkillTargetingSelf(){
+        Character caster = new TestCharacter("Caster");
+        String skillName = "Sacrifice";
+        int manaCost = 10;
+        int baseDamage = 20;
+        Skill skill = new DamageSkill(skillName, manaCost, baseDamage, TargetType.SELF);
+
+        int initialHp = caster.getCurrentHp();
+        int initialMana = caster.getCurrentMana();
+
+        int expectedDamage = baseDamage + caster.getAttack() - caster.getDefense();
+
+        int expectedHp = initialHp - expectedDamage;
+        int expectedMana = initialMana - manaCost;
+
+        SkillResult result = skill.execute(caster, caster);
+
+        assertTrue(result.isSuccess());
+        assertEquals(expectedHp, caster.getCurrentHp());
+        assertEquals(expectedMana, caster.getCurrentMana());
+    }
+
+    @Test // Check to allow ANY damage skill targeting self
+    void shouldAllowAnyDamageSkillTargetingSelf(){
+        Character caster = new TestCharacter("Caster");
+        String skillName = "Unrestricted Attack";
+        int manaCost = 10;
+        int baseDamage = 20;
+        Skill skill = new DamageSkill(skillName, manaCost, baseDamage, TargetType.ANY);
+
+        int initialHp = caster.getCurrentHp();
+        int initialMana = caster.getCurrentMana();
+
+        int expectedDamage = baseDamage + caster.getAttack() - caster.getDefense();
+
+        int expectedHp = initialHp - expectedDamage;
+        int expectedMana = initialMana - manaCost;
+
+        SkillResult result = skill.execute(caster, caster);
+
+        assertTrue(result.isSuccess());
+        assertEquals(expectedHp, caster.getCurrentHp());
+        assertEquals(expectedMana, caster.getCurrentMana());
+    }
 }

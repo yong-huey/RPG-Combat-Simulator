@@ -457,4 +457,142 @@ class HealSkillTest {
 
         assertThrows(IllegalArgumentException.class, () -> new HealSkill(skillName, manaCost, healAmount, invalidTargetType));
     }
+
+    @Test // Check to allow ANY healing on another character
+    void shouldAllowAnyHealSkillTargetingAnotherCharacter(){
+        Character caster = new TestCharacter("Caster");
+        Character target = new TestCharacter("Target");
+
+        String skillName = "Universal Heal";
+        int manaCost = 10;
+        int healAmount = 20;
+        int damage = 30;
+
+        Skill skill = new HealSkill(skillName, manaCost, healAmount, TargetType.ANY);
+
+        caster.takeDamage(damage);
+        target.takeDamage(damage);
+
+        int initialCasterHp = caster.getCurrentHp();
+        int initialCasterMana = caster.getCurrentMana();
+        int initialTargetHp = target.getCurrentHp();
+        int initialTargetMana = target.getCurrentMana();
+
+        int expectedTargetHp = initialTargetHp + healAmount;
+        int expectedCasterMana = initialCasterMana - manaCost;
+
+        SkillResult result = skill.execute(caster, target);
+
+        assertTrue(result.isSuccess());
+        assertEquals(initialCasterHp, caster.getCurrentHp());
+        assertEquals(expectedCasterMana, caster.getCurrentMana());
+        assertEquals(expectedTargetHp, target.getCurrentHp());
+        assertEquals(initialTargetMana, target.getCurrentMana());
+    }
+
+    @Test // Check to reject ALLY healing on self
+    void shouldRejectAllyHealSkillTargetingSelf(){
+        Character caster = new TestCharacter("Caster");
+
+        String skillName = "Healing Touch";
+        int manaCost = 10;
+        int healAmount = 20;
+        int damage = 30;
+
+        Skill skill = new HealSkill(skillName, manaCost, healAmount, TargetType.ALLY);
+
+        caster.takeDamage(damage);
+
+        int initialHp = caster.getCurrentHp();
+        int initialMana = caster.getCurrentMana();
+
+        SkillResult result = skill.execute(caster, caster);
+
+        assertFalse(result.isSuccess());
+        assertEquals(initialHp, caster.getCurrentHp());
+        assertEquals(initialMana, caster.getCurrentMana());
+    }
+
+    @Test // Check to reject ALLY healing without team context
+    void shouldRejectAllyHealSkillWithoutTeamContext(){
+        Character caster = new TestCharacter("Caster");
+        Character target = new TestCharacter("Target");
+
+        String skillName = "Healing Touch";
+        int manaCost = 10;
+        int healAmount = 20;
+        int damage = 30;
+
+        Skill skill = new HealSkill(skillName, manaCost, healAmount, TargetType.ALLY);
+        
+        caster.takeDamage(damage);
+        target.takeDamage(damage);
+
+        int initialCasterHp = caster.getCurrentHp();
+        int initialCasterMana = caster.getCurrentMana();
+        int initialTargetHp = target.getCurrentHp();
+        int initialTargetMana = target.getCurrentMana();
+
+        SkillResult result = skill.execute(caster, target);
+
+        assertFalse(result.isSuccess());
+        assertEquals(initialCasterHp, caster.getCurrentHp());
+        assertEquals(initialCasterMana, caster.getCurrentMana());
+        assertEquals(initialTargetHp, target.getCurrentHp());
+        assertEquals(initialTargetMana, target.getCurrentMana());
+    }
+
+    @Test // Check to allow SELF_OR_ALLY healing on self
+    void shouldAllowSelfOrAllyHealSkillTargetingSelf(){
+        Character caster = new TestCharacter("Caster");
+
+        String skillName = "Holy Light";
+        int manaCost = 10;
+        int healAmount = 20;
+        int damage = 30;
+
+        Skill skill = new HealSkill(skillName, manaCost, healAmount, TargetType.SELF_OR_ALLY);
+
+        caster.takeDamage(damage);
+
+        int initialHp = caster.getCurrentHp();
+        int initialMana = caster.getCurrentMana();
+        int expectedHp = initialHp + healAmount;
+        int expectedMana = initialMana - manaCost;
+
+        SkillResult result = skill.execute(caster, caster);
+
+        assertTrue(result.isSuccess());
+        assertEquals(expectedHp, caster.getCurrentHp());
+        assertEquals(expectedMana, caster.getCurrentMana());
+    }
+
+    @Test // Check to reject unverified ally targeting
+    void shouldRejectSelfOrAllyHealSkillTargetingAnotherCharacterWithoutTeamContext(){
+        Character caster = new TestCharacter("Caster");
+        Character target = new TestCharacter("Target");
+
+        String skillName = "Holy Light";
+        int manaCost = 10;
+        int healAmount = 20;
+        int damage = 30;
+
+        Skill skill = new HealSkill(skillName, manaCost, healAmount, TargetType.SELF_OR_ALLY);
+
+        caster.takeDamage(damage);
+        target.takeDamage(damage);
+
+        int initialCasterHp = caster.getCurrentHp();
+        int initialCasterMana = caster.getCurrentMana();
+        int initialTargetHp = target.getCurrentHp();
+        int initialTargetMana = target.getCurrentMana();
+
+        SkillResult result = skill.execute(caster, target);
+
+        assertFalse(result.isSuccess());
+        assertEquals(initialCasterHp, caster.getCurrentHp());
+        assertEquals(initialCasterMana, caster.getCurrentMana());
+        assertEquals(initialTargetHp, target.getCurrentHp());
+        assertEquals(initialTargetMana, target.getCurrentMana());
+    }
 }
